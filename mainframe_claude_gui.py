@@ -26,6 +26,25 @@ WHITE   = "#BBBBBB"   # testo UI standard Darcula
 SEL_BG  = "#4E5254"   # separatori e selezione (grigio neutro)
 DIS_BG  = "#3C3F41"; DIS_FG = "#6E6E6E"
 INFO_COL = "#3592C4"  # azzurro info IntelliJ
+BTN_BORDER = "#5E6060"  # bordo bottoni in stile IntelliJ
+
+
+def _shade(hexcol, factor):
+    """Schiarisce (factor>0) o scurisce (factor<0) un colore #RRGGBB.
+    factor in [-1, 1]. Usato per l'hover morbido dei bottoni (stile IntelliJ)."""
+    try:
+        hexcol = hexcol.lstrip("#")
+        r, g, b = (int(hexcol[i:i+2], 16) for i in (0, 2, 4))
+    except Exception:
+        return "#" + hexcol
+    if factor >= 0:
+        r = int(r + (255 - r) * factor)
+        g = int(g + (255 - g) * factor)
+        b = int(b + (255 - b) * factor)
+    else:
+        f = 1 + factor
+        r, g, b = int(r * f), int(g * f), int(b * f)
+    return f"#{max(0,min(255,r)):02x}{max(0,min(255,g)):02x}{max(0,min(255,b)):02x}"
 
 FONT_MONO  = ("Courier New", 15)
 FONT_MONOS = ("Courier New", 11)
@@ -254,12 +273,14 @@ class App(tk.Tk):
 
     # ── HELPERS UI ───────────────────────────────────────────
     def _btn(self, parent, txt, cmd, bg=ACCENT, fg=BG):
+        hover = _shade(bg, 0.16)   # hover morbido (stile IntelliJ), non bianco pieno
         b = tk.Button(parent, text=txt, command=cmd, font=FONT_UIB,
-                      fg=fg, bg=bg, activebackground=WHITE, activeforeground=BG,
-                      relief="flat", cursor="hand2", bd=0, highlightthickness=0,
-                      padx=12, pady=5, disabledforeground=DIS_FG)
-        b._orig_bg=bg; b._orig_fg=fg
-        b.bind("<Enter>", lambda e,b=b: b.config(bg=WHITE,fg=BG) if str(b["state"])!="disabled" else None)
+                      fg=fg, bg=bg, activebackground=hover, activeforeground=fg,
+                      relief="flat", cursor="hand2", bd=0,
+                      highlightthickness=1, highlightbackground=BTN_BORDER, highlightcolor=ACCENT,
+                      padx=13, pady=5, disabledforeground=DIS_FG)
+        b._orig_bg=bg; b._orig_fg=fg; b._hover_bg=hover
+        b.bind("<Enter>", lambda e,b=b: b.config(bg=b._hover_bg) if str(b["state"])!="disabled" else None)
         b.bind("<Leave>", lambda e,b=b: b.config(bg=b._orig_bg,fg=b._orig_fg) if str(b["state"])!="disabled" else None)
         return b
 
@@ -293,7 +314,7 @@ class App(tk.Tk):
         top = tk.Frame(body, bg=BG2); top.pack(fill="x", pady=(0, 10))
         tk.Label(top, text=icon_txt, font=("Segoe UI", 20), fg=icon_col, bg=BG2).pack(side="left", padx=(0, 12))
         tk.Label(top, text=title, font=("Consolas", 11, "bold"), fg=WHITE, bg=BG2).pack(side="left", anchor="w")
-        tk.Label(body, text=msg, font=("Consolas", 9), fg="#a6adc8", bg=BG2,
+        tk.Label(body, text=msg, font=("Consolas", 9), fg="#BBBBBB", bg=BG2,
                  justify="left", anchor="w", wraplength=W - 60).pack(anchor="w", pady=(0, 14))
         tk.Frame(body, bg=SEL_BG, height=1).pack(fill="x", pady=(0, 10))
         btn_row = tk.Frame(body, bg=BG2); btn_row.pack(fill="x")
@@ -301,7 +322,7 @@ class App(tk.Tk):
         def _close(val=None):
             result[0] = val; win.grab_release(); win.destroy()
         if kind == "yesno":
-            self._btn(btn_row, "No",  lambda: _close(False), "#45475a", WHITE).pack(side="left")
+            self._btn(btn_row, "No",  lambda: _close(False), "#45494A", WHITE).pack(side="left")
             self._btn(btn_row, "Si",  lambda: _close(True),  ACCENT2,   BG  ).pack(side="right")
         else:
             self._btn(btn_row, "OK",  lambda: _close(True),  ACCENT2,   BG  ).pack(side="right")
@@ -508,7 +529,7 @@ class App(tk.Tk):
         self.btn_libs.pack(side="left", padx=(0,4))
         self.btn_list.pack(side="left", fill="x", expand=True)
         lf_row = tk.Frame(pi, bg=BG2); lf_row.pack(fill="x", pady=(8,0))
-        self.btn_open_local = self._btn(lf_row, "\U0001f4c2  Apri file da PC", self._open_local_file, "#45475a", WHITE)
+        self.btn_open_local = self._btn(lf_row, "\U0001f4c2  Apri file da PC", self._open_local_file, "#45494A", WHITE)
         self.btn_open_local.pack(fill="x")
 
         mf = tk.LabelFrame(p, text=" MEMBRI ", font=FONT_SM, fg=SUBTEXT, bg=BG2, bd=1, relief="solid")
@@ -560,7 +581,7 @@ class App(tk.Tk):
 
     def _tab_log(self, p):
         br = tk.Frame(p, bg=BG2, pady=5); br.pack(fill="x", side="bottom")
-        self._btn(br, "Pulisci log", lambda: self._clear_log(), "#45475a", WHITE).pack(side="right", padx=8)
+        self._btn(br, "Pulisci log", lambda: self._clear_log(), "#45494A", WHITE).pack(side="right", padx=8)
         tk.Frame(p, bg=SEL_BG, height=1).pack(fill="x", side="bottom")
         w = tk.Frame(p, bg=BG3); w.pack(fill="both", expand=True, padx=1, pady=1)
         vs_l = DarkScrollbar(w, hide_when_full=False); vs_l.pack(side="right", fill="y")
@@ -808,7 +829,7 @@ class App(tk.Tk):
         # ── Header ────────────────────────────────────────────
         tk.Frame(win, bg=accent_col, height=3).pack(fill="x")
         hdr = tk.Frame(win, bg=BG2, height=50); hdr.pack(fill="x"); hdr.pack_propagate(False)
-        SEP_COL = "#4a4a5e"
+        SEP_COL = "#5E6060"
         _BOLD = ("Consolas", 13, "bold") if sys.platform=="win32" else ("Menlo", 13, "bold")
         _META = ("Consolas", 10)         if sys.platform=="win32" else ("Menlo", 10)
 
@@ -824,13 +845,13 @@ class App(tk.Tk):
         tk.Label(inner, text=f"{n_lines} righe", font=_META, fg=SUBTEXT, bg=BG2).pack(side="left")
 
         close_btn = tk.Button(hdr, text="✕", font=("Segoe UI", 13),
-                              fg="#5a5a6a", bg=BG2, relief="flat", bd=0,
+                              fg="#808080", bg=BG2, relief="flat", bd=0,
                               cursor="hand2", highlightthickness=0,
                               activebackground=BG2, activeforeground=RED,
                               command=win.destroy)
         close_btn.place(relx=1.0, rely=0.5, anchor="e", x=-14)
         close_btn.bind("<Enter>", lambda e: close_btn.config(fg=RED))
-        close_btn.bind("<Leave>", lambda e: close_btn.config(fg="#5a5a6a"))
+        close_btn.bind("<Leave>", lambda e: close_btn.config(fg="#808080"))
 
         # ── Barra ricerca ─────────────────────────────────────
         tk.Frame(win, bg=SEP_COL, height=1).pack(fill="x")
@@ -838,17 +859,17 @@ class App(tk.Tk):
 
         v_find = tk.StringVar()
         PH = "Cerca…"
-        srch_frame = tk.Frame(toolbar, bg="#1a1a2a", highlightthickness=1,
-                              highlightbackground="#3a3a4a")
+        srch_frame = tk.Frame(toolbar, bg="#2B2B2B", highlightthickness=1,
+                              highlightbackground="#5E6060")
         srch_frame.pack(side="left", padx=(10, 6), pady=6)
-        tk.Label(srch_frame, text="🔍", font=("Segoe UI", 9), fg="#5a5a6a", bg="#1a1a2a").pack(side="left", padx=(6,2))
+        tk.Label(srch_frame, text="🔍", font=("Segoe UI", 9), fg="#808080", bg="#2B2B2B").pack(side="left", padx=(6,2))
         srch_ent = tk.Entry(srch_frame, textvariable=v_find, font=("Consolas", 10),
-                            fg="#9a9aaa", bg="#1a1a2a", insertbackground="#9a9aaa",
+                            fg="#BBBBBB", bg="#2B2B2B", insertbackground="#BBBBBB",
                             relief="flat", bd=0, width=26)
         srch_ent.pack(side="left", pady=4, padx=(0, 2))
-        srch_ent.insert(0, PH); srch_ent.config(fg="#4a4a5a")
+        srch_ent.insert(0, PH); srch_ent.config(fg="#787878")
         cnt_lbl = tk.Label(srch_frame, text="    ", font=("Consolas", 9),
-                           fg="#5a5a6a", bg="#1a1a2a", width=4, anchor="w")
+                           fg="#808080", bg="#2B2B2B", width=4, anchor="w")
         cnt_lbl.pack(side="left", padx=(0, 5))
 
         def _save_local():
@@ -961,10 +982,10 @@ class App(tk.Tk):
         v_find.trace_add("write", _do_search)
 
         def _fi(e):
-            if srch_ent.get() == PH: v_find.set(""); srch_ent.config(fg="#9a9aaa")
+            if srch_ent.get() == PH: v_find.set(""); srch_ent.config(fg="#BBBBBB")
         def _fo(e):
             if not v_find.get():
-                srch_ent.config(fg="#4a4a5a")
+                srch_ent.config(fg="#787878")
                 srch_ent.after(1, lambda: srch_ent.insert(0, PH) if not v_find.get() else None)
         srch_ent.bind("<FocusIn>",  _fi)
         srch_ent.bind("<FocusOut>", _fo)
@@ -1619,7 +1640,7 @@ class App(tk.Tk):
                                     r'|WITH\s+UR|WITH\s+CS|WITH\s+RS|WITH\s+RR|OPTIMIZE\s+FOR'
                                     r'|FETCH\s+FIRST|ROWS?\s+ONLY)\b')
         SQL_COLON    = ("#f38ba8", r':[A-Z0-9\-]+')
-        SQL_COMMA    = ("#6c7086", r',')
+        SQL_COMMA    = ("#808080", r',')
 
         def _sql_block(parent, queries):
             if not queries:
@@ -1629,27 +1650,27 @@ class App(tk.Tk):
             for i, q in enumerate(queries, 1):
                 formatted = _format_sql(q)
                 n_lines   = formatted.count('\n') + 2
-                hdr_q = tk.Frame(parent, bg="#0d0d1a", highlightthickness=1,
-                                 highlightbackground="#2a2a4a")
+                hdr_q = tk.Frame(parent, bg="#3C3F41", highlightthickness=1,
+                                 highlightbackground="#5E6060")
                 hdr_q.pack(fill="x", padx=34, pady=(10, 0))
                 tk.Label(hdr_q, text=f"  — Query #{i} —", font=("Consolas", 9, "bold"),
-                         fg="#74c7ec", bg="#0d0d1a", pady=4).pack(side="left")
+                         fg="#3592C4", bg="#3C3F41", pady=4).pack(side="left")
                 _fmt_ref = formatted
                 copy_btn = tk.Label(hdr_q, text="⎘ copia", font=("Consolas", 8),
-                                    fg="#585b70", bg="#0d0d1a",
+                                    fg="#808080", bg="#3C3F41",
                                     cursor="hand2", padx=8, pady=4)
                 copy_btn.pack(side="right")
                 def _copy(f=_fmt_ref, btn=copy_btn):
                     win.clipboard_clear(); win.clipboard_append(f)
                     btn.config(text="✓ copiato", fg=GREEN)
-                    btn.after(1500, lambda b=btn: b.config(text="⎘ copia", fg="#585b70"))
+                    btn.after(1500, lambda b=btn: b.config(text="⎘ copia", fg="#808080"))
                 copy_btn.bind("<Button-1>", lambda e, f=_fmt_ref, btn=copy_btn: _copy(f, btn))
                 copy_btn.bind("<Enter>",    lambda e, b=copy_btn: b.config(fg=WHITE))
-                copy_btn.bind("<Leave>",    lambda e, b=copy_btn: b.config(fg="#585b70"))
-                tf = tk.Frame(parent, bg="#060610", highlightthickness=1,
-                              highlightbackground="#2a2a4a")
+                copy_btn.bind("<Leave>",    lambda e, b=copy_btn: b.config(fg="#808080"))
+                tf = tk.Frame(parent, bg="#2B2B2B", highlightthickness=1,
+                              highlightbackground="#5E6060")
                 tf.pack(fill="x", padx=34, pady=(0, 4))
-                ql = tk.Text(tf, font=("Courier New", 11), fg="#cdd6f4", bg="#060610",
+                ql = tk.Text(tf, font=("Courier New", 11), fg="#BBBBBB", bg="#2B2B2B",
                              relief="flat", bd=8, height=min(n_lines, 30),
                              state="normal", wrap="none", cursor="arrow",
                              selectbackground=SEL_BG, exportselection=True)
@@ -1658,7 +1679,7 @@ class App(tk.Tk):
                 for col, pat in [SQL_KW_MAIN, SQL_KW_JOIN, SQL_KW_LOGIC,
                                   SQL_KW_AGG, SQL_KW_OTH,
                                   ("#f38ba8", SQL_COLON[1]),
-                                  ("#6c7086", SQL_COMMA[1])]:
+                                  ("#808080", SQL_COMMA[1])]:
                     tag = f"t{id(ql)}{col.replace('#','')}"
                     ql.tag_config(tag, foreground=col)
                     start = "1.0"
@@ -1742,7 +1763,7 @@ class App(tk.Tk):
     def _make_source_tab(self, st_obj: SourceTab):
         _BOLD  = ("Consolas", 15, "bold") if sys.platform=="win32" else ("Menlo", 15, "bold")
         _META  = ("Consolas", 10)         if sys.platform=="win32" else ("Menlo", 10)
-        SEP_COL = "#4a4a5e"
+        SEP_COL = "#5E6060"
         FIND_TAG = "search_hi"
 
         f = tk.Frame(self.src_nb, bg=BG); st_obj.frame = f
@@ -1752,17 +1773,17 @@ class App(tk.Tk):
         _PY = (9, 9)
 
         dl_btn = tk.Button(tb, text="\u2b07", font=("Segoe UI", 14),
-                           fg="#5a5a6a", bg=BG2,
+                           fg="#808080", bg=BG2,
                            activebackground=BG3, activeforeground=ACCENT,
                            relief="flat", bd=0, cursor="hand2", highlightthickness=0,
                            command=lambda s=st_obj: self._save_src(s))
         dl_btn.pack(side="right", padx=(2, 8), pady=_PY)
         dl_btn.bind("<Enter>", lambda e: dl_btn.config(fg=ACCENT))
-        dl_btn.bind("<Leave>", lambda e: dl_btn.config(fg="#5a5a6a"))
+        dl_btn.bind("<Leave>", lambda e: dl_btn.config(fg="#808080"))
 
         ul_enabled = st_obj.is_local
         ul_btn = tk.Button(tb, text="\u2b06", font=("Segoe UI", 14),
-                           fg=GREEN if ul_enabled else "#3a3a4a", bg=BG2,
+                           fg=GREEN if ul_enabled else "#5E6060", bg=BG2,
                            activebackground=BG3, activeforeground=GREEN,
                            relief="flat", bd=0,
                            cursor="hand2" if ul_enabled else "arrow",
@@ -1772,21 +1793,21 @@ class App(tk.Tk):
         ul_btn.pack(side="right", padx=(2, 2), pady=_PY)
         if ul_enabled:
             ul_btn.bind("<Enter>", lambda e: ul_btn.config(fg=GREEN))
-            ul_btn.bind("<Leave>", lambda e: ul_btn.config(fg="#5a5a6a"))
+            ul_btn.bind("<Leave>", lambda e: ul_btn.config(fg="#808080"))
         st_obj._ul_btn = ul_btn
 
         _lock_enabled = st_obj.is_editable and not st_obj.is_local
-        pill_bg     = "#1a1200" if _lock_enabled else "#111118"
-        pill_border = AMBER     if _lock_enabled else "#2a2a3a"
+        pill_bg     = "#3C3F41" if _lock_enabled else "#3C3F41"
+        pill_border = AMBER     if _lock_enabled else "#5E6060"
         lock_pill = tk.Frame(tb, bg=pill_bg, highlightthickness=1, highlightbackground=pill_border)
         lock_icon_lbl = tk.Label(lock_pill, text="\U0001f512",
                                  font=("Segoe UI", 11),
-                                 fg=AMBER if _lock_enabled else "#353545",
+                                 fg=AMBER if _lock_enabled else "#6E6E6E",
                                  bg=pill_bg, cursor="hand2" if _lock_enabled else "arrow")
         lock_icon_lbl.pack(side="left", padx=(7, 2), pady=3)
         lock_text_lbl = tk.Label(lock_pill, text="BLOCCATO",
                                  font=("Consolas", 8, "bold"),
-                                 fg=AMBER if _lock_enabled else "#353545",
+                                 fg=AMBER if _lock_enabled else "#6E6E6E",
                                  bg=pill_bg, cursor="hand2" if _lock_enabled else "arrow")
         lock_text_lbl.pack(side="left", padx=(0, 8), pady=3)
         lock_pill.pack(side="right", padx=(4, 4), pady=_PY)
@@ -1809,7 +1830,7 @@ class App(tk.Tk):
                 w.bind("<Button-1>", lambda e, s=st_obj: self._toggle_lock(s))
 
         if self._is_source_lib(st_obj):
-            _info_pill_bg     = "#001a1f"
+            _info_pill_bg     = "#2B3640"
             _info_pill_border = INFO_COL
             info_pill = tk.Frame(tb, bg=_info_pill_bg, highlightthickness=1,
                                  highlightbackground=_info_pill_border, cursor="hand2")
@@ -1831,32 +1852,32 @@ class App(tk.Tk):
                 _w.bind("<Button-1>", lambda e, s=st_obj: self._show_info_popup(s))
             st_obj._info_btn = info_pill
 
-        srch_frame = tk.Frame(tb, bg="#1a1a2a", highlightthickness=1,
-                              highlightbackground="#3a3a4a", highlightcolor=ACCENT)
+        srch_frame = tk.Frame(tb, bg="#2B2B2B", highlightthickness=1,
+                              highlightbackground="#5E6060", highlightcolor=ACCENT)
         srch_frame.pack(side="right", padx=(0, 6), pady=_PY)
-        tk.Label(srch_frame, text=" \U0001f50d", font=("Segoe UI", 10), fg="#5a5a6a", bg="#1a1a2a").pack(side="left", padx=(6,2))
+        tk.Label(srch_frame, text=" \U0001f50d", font=("Segoe UI", 10), fg="#808080", bg="#2B2B2B").pack(side="left", padx=(6,2))
         srch_entry = tk.Entry(srch_frame, textvariable=self.v_find_global, font=("Consolas", 10),
-                              fg="#9a9aaa", bg="#1a1a2a", insertbackground="#9a9aaa",
+                              fg="#BBBBBB", bg="#2B2B2B", insertbackground="#BBBBBB",
                               relief="flat", bd=0, width=28)
         srch_entry.pack(side="left", pady=5, padx=(0, 2))
         _PH = self._FIND_PLACEHOLDER
         if not self.v_find_global.get():
-            srch_entry.insert(0, _PH); srch_entry.config(fg="#4a4a5a")
+            srch_entry.insert(0, _PH); srch_entry.config(fg="#787878")
         def _on_focus_in(e, en=srch_entry):
-            if en.get() == _PH: self.v_find_global.set(""); en.config(fg="#9a9aaa")
+            if en.get() == _PH: self.v_find_global.set(""); en.config(fg="#BBBBBB")
         def _on_focus_out(e, en=srch_entry):
             if not self.v_find_global.get():
-                en.config(fg="#4a4a5a")
+                en.config(fg="#787878")
                 en.after(1, lambda: en.insert(0, _PH) if not self.v_find_global.get() else None)
         srch_entry.bind("<FocusIn>",  _on_focus_in)
         srch_entry.bind("<FocusOut>", _on_focus_out)
         find_count = tk.Label(srch_frame, text="    ", font=("Consolas", 9),
-                              fg="#5a5a6a", bg="#1a1a2a", width=4, anchor="w")
+                              fg="#808080", bg="#2B2B2B", width=4, anchor="w")
         find_count.pack(side="left", padx=(0, 5))
         self._find_count_labels.append(find_count)
         srch_frame.bind("<Button-1>", lambda e: srch_entry.focus_set())
-        def _srch_enter(e): srch_frame.config(highlightbackground=ACCENT); srch_entry.config(fg="#cdd6f4")
-        def _srch_leave(e): srch_frame.config(highlightbackground="#3a3a4a")
+        def _srch_enter(e): srch_frame.config(highlightbackground=ACCENT); srch_entry.config(fg="#BBBBBB")
+        def _srch_leave(e): srch_frame.config(highlightbackground="#5E6060")
         for wg in (srch_frame, srch_entry):
             wg.bind("<Enter>", _srch_enter); wg.bind("<Leave>", _srch_leave)
         srch_entry.bind("<Escape>", lambda e: (self.v_find_global.set(""), st_obj.stxt.focus_set() if st_obj.stxt else None))
@@ -1867,19 +1888,19 @@ class App(tk.Tk):
         inner = tk.Frame(tb, bg=BG2)
         inner.place(relx=0, rely=0.5, anchor="w", x=10)
         tk.Label(inner, text="\U0001f4c4", font=("Segoe UI",13), fg=WHITE, bg=BG2).pack(side="left", padx=(4,6))
-        tk.Label(inner, text=st_obj.member, font=_BOLD, fg="#d4d4d4", bg=BG2).pack(side="left")
+        tk.Label(inner, text=st_obj.member, font=_BOLD, fg="#BBBBBB", bg=BG2).pack(side="left")
         tk.Frame(inner, bg=SEP_COL, width=2, height=18).pack(side="left", padx=14)
-        tk.Label(inner, text=f"{len(st_obj.txt.splitlines())} righe", font=_META, fg="#7f849c", bg=BG2).pack(side="left")
+        tk.Label(inner, text=f"{len(st_obj.txt.splitlines())} righe", font=_META, fg="#808080", bg=BG2).pack(side="left")
         tk.Frame(inner, bg=SEP_COL, width=2, height=18).pack(side="left", padx=14)
-        tk.Label(inner, text="Creato:", font=_META, fg="#6c7086", bg=BG2).pack(side="left")
-        tk.Label(inner, text=f"  {st_obj.meta.get('created','-')}", font=_META, fg="#cdd6f4", bg=BG2).pack(side="left")
+        tk.Label(inner, text="Creato:", font=_META, fg="#808080", bg=BG2).pack(side="left")
+        tk.Label(inner, text=f"  {st_obj.meta.get('created','-')}", font=_META, fg="#BBBBBB", bg=BG2).pack(side="left")
         tk.Frame(inner, bg=SEP_COL, width=2, height=18).pack(side="left", padx=14)
-        tk.Label(inner, text="Modifica:", font=_META, fg="#6c7086", bg=BG2).pack(side="left")
-        lbl_changed = tk.Label(inner, text=f"  {st_obj.meta.get('changed','-')}", font=_META, fg="#cdd6f4", bg=BG2)
+        tk.Label(inner, text="Modifica:", font=_META, fg="#808080", bg=BG2).pack(side="left")
+        lbl_changed = tk.Label(inner, text=f"  {st_obj.meta.get('changed','-')}", font=_META, fg="#BBBBBB", bg=BG2)
         lbl_changed.pack(side="left")
         tk.Frame(inner, bg=SEP_COL, width=2, height=18).pack(side="left", padx=14)
-        tk.Label(inner, text="User:", font=_META, fg="#6c7086", bg=BG2).pack(side="left")
-        lbl_user = tk.Label(inner, text=f"  {st_obj.meta.get('user','-')}", font=_META, fg="#cdd6f4", bg=BG2)
+        tk.Label(inner, text="User:", font=_META, fg="#808080", bg=BG2).pack(side="left")
+        lbl_user = tk.Label(inner, text=f"  {st_obj.meta.get('user','-')}", font=_META, fg="#BBBBBB", bg=BG2)
         lbl_user.pack(side="left")
         st_obj._lbl_changed = lbl_changed
         st_obj._lbl_user    = lbl_user
@@ -2052,7 +2073,7 @@ class App(tk.Tk):
             if st_obj._tab_x <= event.x < st_obj._tab_x + st_obj._tab_w:
                 if event.x >= st_obj._xbtn_x:
                     c.configure(cursor="hand2")
-                    c.itemconfig(f"x_{i}", fill="#ff6b6b"); c.itemconfig(f"xcircle_{i}", fill="#45475a")
+                    c.itemconfig(f"x_{i}", fill="#ff6b6b"); c.itemconfig(f"xcircle_{i}", fill="#45494A")
                 else:
                     c.configure(cursor="")
                     c.itemconfig(f"x_{i}", fill=self._x_color(i)); c.itemconfig(f"xcircle_{i}", fill="")
@@ -2274,7 +2295,7 @@ class App(tk.Tk):
             for e in (self.ent_host,self.ent_port,self.ent_user,self.ent_pass): dis_ent(e)
             en_ent(self.ent_pds); en_ent(self.ent_srch)
             en_btn(self.btn_libs,AMBER); en_btn(self.btn_list,ACCENT)
-            en_btn(self.btn_open_local, "#45475a")
+            en_btn(self.btn_open_local, "#45494A")
             self.cdot.config(fg=GREEN); self.clbl.config(text="Connesso",fg=GREEN)
             self._status_pill.config(highlightbackground=GREEN)
         else:
@@ -2339,7 +2360,7 @@ class App(tk.Tk):
         tk.Label(title_col, text="La connessione al mainframe e' stata interrotta.",
                  font=("Segoe UI", 9), fg=SUBTEXT, bg=BG2).pack(anchor="w")
         tk.Label(body, text="Tutti i campi e i sorgenti aperti sono stati ripuliti.\nInserisci le credenziali e premi Connetti per riprendere.",
-                 font=("Segoe UI", 9), fg="#a6adc8", bg=BG2, justify="left").pack(anchor="w", pady=(0, 14))
+                 font=("Segoe UI", 9), fg="#BBBBBB", bg=BG2, justify="left").pack(anchor="w", pady=(0, 14))
         tk.Frame(body, bg=SEL_BG, height=1).pack(fill="x", pady=(0, 10))
         btn_row = tk.Frame(body, bg=BG2); btn_row.pack(fill="x")
         def _ok():
@@ -2602,7 +2623,7 @@ class App(tk.Tk):
         if not st_obj.is_editing:
             st_obj.is_editing = True
             st_obj.stxt.config(state="normal", bg="#060614", insertbackground=WHITE)
-            pill_bg = "#001200"
+            pill_bg = "#2B3A2B"
             if st_obj._lock_btn:
                 st_obj._lock_btn.config(bg=pill_bg, highlightbackground=GREEN)
             if st_obj._lock_icon:
@@ -2616,7 +2637,7 @@ class App(tk.Tk):
             st_obj.txt = new_txt
             st_obj.is_editing = False
             st_obj.stxt.config(state="disabled", bg="black")
-            pill_bg = "#1a1200"
+            pill_bg = "#3C3F41"
             if st_obj._lock_btn:
                 st_obj._lock_btn.config(bg=pill_bg, highlightbackground=AMBER)
             if st_obj._lock_icon:
@@ -2666,23 +2687,23 @@ class App(tk.Tk):
     def _rebuild_source_header(self, st_obj: SourceTab):
         _BOLD  = ("Consolas", 15, "bold") if sys.platform=="win32" else ("Menlo", 15, "bold")
         _META  = ("Consolas", 10)         if sys.platform=="win32" else ("Menlo", 10)
-        SEP_COL = "#4a4a5e"; FIND_TAG = "search_hi"
+        SEP_COL = "#5E6060"; FIND_TAG = "search_hi"
         f = st_obj.frame
 
         tb = tk.Frame(f, bg=BG2, height=46); tb.pack(fill="x"); tb.pack_propagate(False)
         _PY = (9, 9)
 
-        dl_btn = tk.Button(tb, text="\u2b07", font=("Segoe UI",14), fg="#5a5a6a", bg=BG2,
+        dl_btn = tk.Button(tb, text="\u2b07", font=("Segoe UI",14), fg="#808080", bg=BG2,
                            activebackground=BG3, activeforeground=ACCENT, relief="flat", bd=0,
                            cursor="hand2", highlightthickness=0,
                            command=lambda s=st_obj: self._save_src(s))
         dl_btn.pack(side="right", padx=(2,8), pady=_PY)
         dl_btn.bind("<Enter>", lambda e: dl_btn.config(fg=ACCENT))
-        dl_btn.bind("<Leave>", lambda e: dl_btn.config(fg="#5a5a6a"))
+        dl_btn.bind("<Leave>", lambda e: dl_btn.config(fg="#808080"))
 
         ul_enabled = st_obj.is_local
         ul_btn = tk.Button(tb, text="\u2b06", font=("Segoe UI",14),
-                           fg=GREEN if ul_enabled else "#3a3a4a", bg=BG2,
+                           fg=GREEN if ul_enabled else "#5E6060", bg=BG2,
                            activebackground=BG3, activeforeground=GREEN, relief="flat", bd=0,
                            cursor="hand2" if ul_enabled else "arrow", highlightthickness=0,
                            state="normal" if ul_enabled else "disabled",
@@ -2690,21 +2711,21 @@ class App(tk.Tk):
         ul_btn.pack(side="right", padx=(2,2), pady=_PY)
         if ul_enabled:
             ul_btn.bind("<Enter>", lambda e: ul_btn.config(fg=GREEN))
-            ul_btn.bind("<Leave>", lambda e: ul_btn.config(fg="#5a5a6a"))
+            ul_btn.bind("<Leave>", lambda e: ul_btn.config(fg="#808080"))
 
         _lock_enabled = st_obj.is_editable and not st_obj.is_local
         is_ed = st_obj.is_editing
-        pill_bg     = "#001200" if is_ed else ("#1a1200" if _lock_enabled else "#111118")
-        pill_border = GREEN if is_ed else (AMBER if _lock_enabled else "#2a2a3a")
+        pill_bg     = "#2B3A2B" if is_ed else ("#3C3F41" if _lock_enabled else "#3C3F41")
+        pill_border = GREEN if is_ed else (AMBER if _lock_enabled else "#5E6060")
         lock_pill = tk.Frame(tb, bg=pill_bg, highlightthickness=1, highlightbackground=pill_border)
         li = tk.Label(lock_pill, text="\U0001f513" if is_ed else "\U0001f512",
                       font=("Segoe UI",11),
-                      fg=(GREEN if is_ed else (AMBER if _lock_enabled else "#353545")),
+                      fg=(GREEN if is_ed else (AMBER if _lock_enabled else "#6E6E6E")),
                       bg=pill_bg, cursor="hand2" if _lock_enabled else "arrow")
         li.pack(side="left", padx=(7,2), pady=3)
         lt = tk.Label(lock_pill, text="MODIFICA" if is_ed else "BLOCCATO",
                       font=("Consolas",8,"bold"),
-                      fg=(GREEN if is_ed else (AMBER if _lock_enabled else "#353545")),
+                      fg=(GREEN if is_ed else (AMBER if _lock_enabled else "#6E6E6E")),
                       bg=pill_bg, cursor="hand2" if _lock_enabled else "arrow")
         lt.pack(side="left", padx=(0,8), pady=3)
         lock_pill.pack(side="right", padx=(4,4), pady=_PY)
@@ -2720,7 +2741,7 @@ class App(tk.Tk):
                 ww.bind("<Button-1>", lambda e, s=st_obj: self._toggle_lock(s))
 
         if self._is_source_lib(st_obj):
-            _info_pill_bg     = "#001a1f"
+            _info_pill_bg     = "#2B3640"
             _info_pill_border = INFO_COL
             info_pill = tk.Frame(tb, bg=_info_pill_bg, highlightthickness=1,
                                  highlightbackground=_info_pill_border, cursor="hand2")
@@ -2742,29 +2763,29 @@ class App(tk.Tk):
                 _w.bind("<Button-1>", lambda e, s=st_obj: self._show_info_popup(s))
             st_obj._info_btn = info_pill
 
-        srch_frame = tk.Frame(tb, bg="#1a1a2a", highlightthickness=1,
-                              highlightbackground="#3a3a4a", highlightcolor=ACCENT)
+        srch_frame = tk.Frame(tb, bg="#2B2B2B", highlightthickness=1,
+                              highlightbackground="#5E6060", highlightcolor=ACCENT)
         srch_frame.pack(side="right", padx=(0,6), pady=_PY)
-        tk.Label(srch_frame, text="\U0001f50d", font=("Segoe UI",10), fg="#5a5a6a", bg="#1a1a2a").pack(side="left", padx=(6,2))
+        tk.Label(srch_frame, text="\U0001f50d", font=("Segoe UI",10), fg="#808080", bg="#2B2B2B").pack(side="left", padx=(6,2))
         srch_entry = tk.Entry(srch_frame, textvariable=self.v_find_global, font=("Consolas",10),
-                              fg="#9a9aaa", bg="#1a1a2a", insertbackground="#9a9aaa",
+                              fg="#BBBBBB", bg="#2B2B2B", insertbackground="#BBBBBB",
                               relief="flat", bd=0, width=28)
         srch_entry.pack(side="left", pady=5, padx=(0,2))
         _PH = self._FIND_PLACEHOLDER
         if not self.v_find_global.get():
-            srch_entry.insert(0, _PH); srch_entry.config(fg="#4a4a5a")
+            srch_entry.insert(0, _PH); srch_entry.config(fg="#787878")
         def _on_fi(e, en=srch_entry):
-            if en.get() == _PH: self.v_find_global.set(""); en.config(fg="#9a9aaa")
+            if en.get() == _PH: self.v_find_global.set(""); en.config(fg="#BBBBBB")
         def _on_fo(e, en=srch_entry):
             if not self.v_find_global.get():
-                en.config(fg="#4a4a5a")
+                en.config(fg="#787878")
                 en.after(1, lambda: en.insert(0, _PH) if not self.v_find_global.get() else None)
         srch_entry.bind("<FocusIn>", _on_fi); srch_entry.bind("<FocusOut>", _on_fo)
-        find_count = tk.Label(srch_frame, text="    ", font=("Consolas",9), fg="#5a5a6a", bg="#1a1a2a", width=4, anchor="w")
+        find_count = tk.Label(srch_frame, text="    ", font=("Consolas",9), fg="#808080", bg="#2B2B2B", width=4, anchor="w")
         find_count.pack(side="left", padx=(0,5))
         self._find_count_labels.append(find_count)
-        def _se(e): srch_frame.config(highlightbackground=ACCENT); srch_entry.config(fg="#cdd6f4")
-        def _sl(e): srch_frame.config(highlightbackground="#3a3a4a")
+        def _se(e): srch_frame.config(highlightbackground=ACCENT); srch_entry.config(fg="#BBBBBB")
+        def _sl(e): srch_frame.config(highlightbackground="#5E6060")
         for wg in (srch_frame, srch_entry): wg.bind("<Enter>", _se); wg.bind("<Leave>", _sl)
         srch_entry.bind("<Escape>", lambda e: (self.v_find_global.set(""), st_obj.stxt.focus_set() if st_obj.stxt else None))
         srch_entry.bind("<F5>",     lambda e: (self._find_next(+1) if hasattr(self,"_find_next") else None, "break")[1])
@@ -2773,13 +2794,13 @@ class App(tk.Tk):
 
         inner = tk.Frame(tb, bg=BG2); inner.place(relx=0, rely=0.5, anchor="w", x=10)
         tk.Label(inner, text="\U0001f4c4", font=("Segoe UI",13), fg=WHITE, bg=BG2).pack(side="left", padx=(4,6))
-        tk.Label(inner, text=st_obj.member, font=_BOLD, fg="#d4d4d4", bg=BG2).pack(side="left")
+        tk.Label(inner, text=st_obj.member, font=_BOLD, fg="#BBBBBB", bg=BG2).pack(side="left")
         tk.Frame(inner, bg=SEP_COL, width=2, height=18).pack(side="left", padx=14)
-        tk.Label(inner, text=f"{len(st_obj.txt.splitlines())} righe", font=_META, fg="#7f849c", bg=BG2).pack(side="left")
+        tk.Label(inner, text=f"{len(st_obj.txt.splitlines())} righe", font=_META, fg="#808080", bg=BG2).pack(side="left")
         for lbl_txt, val_key in [("Creato:", "created"), ("Modifica:", "changed"), ("User:", "user")]:
             tk.Frame(inner, bg=SEP_COL, width=2, height=18).pack(side="left", padx=14)
-            tk.Label(inner, text=lbl_txt, font=_META, fg="#6c7086", bg=BG2).pack(side="left")
-            tk.Label(inner, text=f"  {st_obj.meta.get(val_key,'-')}", font=_META, fg="#cdd6f4", bg=BG2).pack(side="left")
+            tk.Label(inner, text=lbl_txt, font=_META, fg="#808080", bg=BG2).pack(side="left")
+            tk.Label(inner, text=f"  {st_obj.meta.get(val_key,'-')}", font=_META, fg="#BBBBBB", bg=BG2).pack(side="left")
 
         tk.Frame(f, bg=SEP_COL, height=1).pack(fill="x")
 
@@ -2919,7 +2940,7 @@ class App(tk.Tk):
                     self.after(0, lambda err=e: self._handle_ftp_error(err, f"upload {member_name}"))
             threading.Thread(target=do, daemon=True).start()
 
-        self._btn(btn_row, "Annulla", win.destroy, "#45475a", WHITE).pack(side="left")
+        self._btn(btn_row, "Annulla", win.destroy, "#45494A", WHITE).pack(side="left")
         self._btn(btn_row, "\u2b06  Carica su PDS", do_upload, GREEN, BG).pack(side="right")
         win.bind("<Return>", lambda e: do_upload())
 
