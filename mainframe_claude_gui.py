@@ -10,13 +10,22 @@ from datetime import datetime
 
 
 
-# ── Palette UI (Catppuccin-like, rifinita: sfondi piu' profondi, piu' contrasto) ──
+# ── Palette UI in stile IntelliJ IDEA (tema Darcula) ──────────────────────────
 # NB: l'editor dei sorgenti PDS usa colori propri (verde su nero) e NON dipende
 #     da queste costanti, quindi resta invariato.
-BG="#15151f"; BG2="#1c1c2b"; BG3="#272739"; ACCENT="#89b4fa"; ACCENT2="#cba6f7"
-GREEN="#a6e3a1"; AMBER="#f9e2af"; RED="#f38ba8"; SUBTEXT="#7d8299"; WHITE="#cdd6f4"; SEL_BG="#3a3a52"
-DIS_BG="#21212f"; DIS_FG="#555566"
-INFO_COL = "#74c7ec"   # azzurro per il bottone INFO
+BG      = "#2B2B2B"   # sfondo principale (come l'editor Darcula)
+BG2     = "#3C3F41"   # toolbar, pannelli, barre
+BG3     = "#45494A"   # campi input, elementi "rialzati" / hover
+ACCENT  = "#4A88C7"   # blu IntelliJ (azioni primarie, sottolineatura tab)
+ACCENT2 = "#5394EC"   # blu link/selezione (accento secondario)
+GREEN   = "#499C54"   # verde "Run" IntelliJ (Connetti, OK)
+AMBER   = "#CC7832"   # arancione keyword Darcula (warning, libreria)
+RED     = "#C75450"   # rosso errore Darcula
+SUBTEXT = "#808080"   # testo secondario / disabilitato-soft
+WHITE   = "#BBBBBB"   # testo UI standard Darcula
+SEL_BG  = "#4E5254"   # separatori e selezione (grigio neutro)
+DIS_BG  = "#3C3F41"; DIS_FG = "#6E6E6E"
+INFO_COL = "#3592C4"  # azzurro info IntelliJ
 
 FONT_MONO  = ("Courier New", 15)
 FONT_MONOS = ("Courier New", 11)
@@ -45,7 +54,7 @@ def _init_scrollbar_style():
 
 class DarkScrollbar(tk.Canvas):
     def __init__(self, parent, command=None, hide_when_full=False, **kw):
-        self.c_bg = "#0d0d0d"; self.c_thumb = "#3e3e4a"; self.c_hover = "#5a5a6a"
+        self.c_bg = BG; self.c_thumb = "#595B5D"; self.c_hover = "#6E6E6E"
         super().__init__(parent, width=10, bg=self.c_bg, highlightthickness=0, bd=0, cursor="hand2")
         self.command = command; self._hidden = False; self._hide_when_full = hide_when_full
         self.create_rectangle(0, 0, 0, 0, fill=self.c_thumb, outline="", tags="t", width=0)
@@ -520,10 +529,10 @@ class App(tk.Tk):
             if len(v) > 8:
                 self.v_srch.set(v[:8])
         self.v_srch.trace_add("write", _limit_srch)
-        lb_cont = tk.Frame(mi, bg="black", bd=0); lb_cont.pack(fill="both", expand=True)
+        lb_cont = tk.Frame(mi, bg=BG, bd=0); lb_cont.pack(fill="both", expand=True)
         self.sb_lb = DarkScrollbar(lb_cont, hide_when_full=True); self.sb_lb.pack(side="right", fill="y")
-        self.lb = tk.Listbox(lb_cont, font=FONT_MONOS, fg=WHITE, bg="black",
-                             selectbackground=SEL_BG, selectforeground=ACCENT,
+        self.lb = tk.Listbox(lb_cont, font=FONT_MONOS, fg=WHITE, bg=BG,
+                             selectbackground="#2F65CA", selectforeground="#FFFFFF",
                              relief="flat", yscrollcommand=self._on_lb_scroll,
                              activestyle="none", cursor="hand2", bd=0, highlightthickness=0)
         self.lb.pack(side="left", fill="both", expand=True)
@@ -543,11 +552,11 @@ class App(tk.Tk):
         self._placeholder_ai = tk.Frame(w, bg=BG3)
         self._placeholder_ai.place(relx=0.5, rely=0.5, anchor="center")
         tk.Label(self._placeholder_ai, text="⬡", font=("Segoe UI", 36),
-                 fg="#2a2a3e", bg=BG3).pack(pady=(0, 8))
+                 fg="#5A5A5A", bg=BG3).pack(pady=(0, 8))
         tk.Label(self._placeholder_ai, text="Features in arrivo",
-                 font=("Consolas", 13, "bold"), fg="#3a3a52", bg=BG3).pack()
+                 font=("Consolas", 13, "bold"), fg="#6E6E6E", bg=BG3).pack()
         tk.Label(self._placeholder_ai, text="Analisi AI del sorgente mainframe",
-                 font=FONT_SM, fg="#2e2e42", bg=BG3).pack(pady=(4, 0))
+                 font=FONT_SM, fg="#5A5A5A", bg=BG3).pack(pady=(4, 0))
 
     def _tab_log(self, p):
         br = tk.Frame(p, bg=BG2, pady=5); br.pack(fill="x", side="bottom")
@@ -1978,8 +1987,8 @@ class App(tk.Tk):
         self._draw_tabs()
 
     # ── TAB BAR CUSTOM ──────────────────────────────────────
-    _X_SEL   = "#cdd6f4"
-    _X_IDLE  = "#7f849c"
+    _X_SEL   = "#BBBBBB"
+    _X_IDLE  = "#808080"
 
     def _draw_tabs(self):
         TH = 38; PAD_L = 20; PAD_R = 42; MIN_W = 160
@@ -1996,13 +2005,13 @@ class App(tk.Tk):
             text_w = tmp.winfo_reqwidth(); tmp.destroy()
             tw_px = max(text_w + PAD_L + PAD_R + 8, MIN_W)
             is_sel = (i == cur)
-            bg_col = "#2d2d3f" if is_sel else BG3
-            fg_col = WHITE     if is_sel else "#a6adc8"
+            bg_col = BG        if is_sel else BG2
+            fg_col = WHITE     if is_sel else SUBTEXT
             c.create_rectangle(x, 0, x + tw_px, TH, fill=bg_col, outline="")
             if not is_sel:
-                c.create_line(x + tw_px - 1, 6, x + tw_px - 1, TH - 6, fill="#45475a", width=1)
+                c.create_line(x + tw_px - 1, 6, x + tw_px - 1, TH - 6, fill=SEL_BG, width=1)
             if is_sel:
-                c.create_rectangle(x, TH - 3, x + tw_px, TH, fill=ACCENT2, outline="")
+                c.create_rectangle(x, TH - 2, x + tw_px, TH, fill=ACCENT, outline="")
             c.create_text(x + PAD_L, TH // 2, text=short, fill=fg_col,
                           font=self._tab_font_tk, anchor="w", tags=(f"tab_{i}", f"text_{i}"))
             xbtn_cx  = x + tw_px - 14; xbtn_cy  = TH // 2; xbtn_hit = x + tw_px - 26
@@ -2788,7 +2797,7 @@ class App(tk.Tk):
         st_obj._line_num = ln_txt
         _local_bg    = "#060614" if st_obj.is_local else "black"
         _local_state = "normal"  if st_obj.is_local else "disabled"
-        st_obj.stxt = tk.Text(w, font=FONT_MONO, fg=GREEN, bg=_local_bg,
+        st_obj.stxt = tk.Text(w, font=FONT_MONO, fg="#1EFF0B", bg=_local_bg,
                                insertbackground=WHITE, relief="flat", wrap="none",
                                yscrollcommand=lambda lo,hi,s=st_obj: (s.sb_src.set(lo,hi), self._sync_line_nums(s)),
                                state=_local_state, bd=0, padx=10, pady=0, selectbackground=SEL_BG)
@@ -2917,10 +2926,10 @@ class App(tk.Tk):
     def _open_lib_manager(self):
         win = self._make_popup("Gestione Librerie", 480, 350)
         tk.Label(win, text="LIBRERIE PDS SALVATE", font=FONT_SM, fg=SUBTEXT, bg=BG2).pack(anchor="w", padx=12, pady=(12,4))
-        lf = tk.Frame(win, bg="black", height=160); lf.pack(fill="x", padx=12); lf.pack_propagate(False)
+        lf = tk.Frame(win, bg=BG, height=160); lf.pack(fill="x", padx=12); lf.pack_propagate(False)
         sb = DarkScrollbar(lf, hide_when_full=False); sb.pack(side="right", fill="y")
-        lb = tk.Listbox(lf, font=FONT_MONOS, fg=WHITE, bg="black",
-                        selectbackground=SEL_BG, selectforeground=ACCENT,
+        lb = tk.Listbox(lf, font=FONT_MONOS, fg=WHITE, bg=BG,
+                        selectbackground="#2F65CA", selectforeground="#FFFFFF",
                         relief="flat", yscrollcommand=sb.set, activestyle="none", bd=0, highlightthickness=0)
         lb.pack(side="left", fill="both", expand=True); sb.configure(command=lb.yview)
         for lib in self.libraries: lb.insert("end", f"  {lib}")
